@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motor test log: enter readings</title>
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--ink:#1f2328;--soft:#5c636b;--line:#e3e3df;--water:#2a7fb8;--stator:#d1572b;--limit:#7a1f1f;--ok:#2e8b57;--amber:#c98a00;--red:#c0392b;--grey:#9aa0a6;--btn:#1f6feb}
+@media (prefers-color-scheme: dark){:root{--bg:#16181b;--card:#1f2226;--ink:#e8eaed;--soft:#9aa0a6;--line:#33373c;--water:#5aaee6;--stator:#f0845a;--limit:#ff7b72;--ok:#4cc38a;--amber:#e3b341;--red:#ff6b5e;--grey:#6e7681;--btn:#4c8dff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:16px 16px 48px}
+h1{font-size:21px;margin:0 0 4px}h2{font-size:16px;margin:0 0 8px}
+.soft{color:var(--soft);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0}
+.banner{border-left:4px solid var(--amber)}
+label{display:block;font-size:13px;color:var(--soft);margin:8px 0 2px}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.row>div{min-width:0}input{min-width:0}
+button{cursor:pointer;width:auto}
+button.primary{background:var(--btn);border-color:var(--btn);color:#fff;font-weight:600;width:100%;margin-top:12px;padding:12px}
+button.small{padding:6px 10px;font-size:13px}
+.pill{display:inline-block;padding:2px 12px;border-radius:12px;font-weight:600;color:#fff}
+.ok{background:var(--ok)}.amber{background:var(--amber)}.red{background:var(--red)}.grey{background:var(--grey)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;text-align:center}
+.stats b{display:block;font-size:20px}.stats span{font-size:12px;color:var(--soft)}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--soft);font-size:19px;font-family:inherit}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+details summary{cursor:pointer;font-weight:600}
+#msg{min-height:20px;font-size:14px;color:var(--ok)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Motor test log</h1>
+  <p class="soft">Type in the readings you take, and the curves and warnings update right away. <a href="dashboard.html">Back to the simulated dashboard</a></p>
+  <div class="card banner soft"><b>Your readings stay on this phone</b> (browser storage). Nothing is sent anywhere. Use Export to keep a copy. Warning rules are the same assumed ones as the simulated dashboard: a method demo, not a safety system.</div>
+
+  <div class="card">
+    <h2>New reading</h2>
+    <form id="f" autocomplete="off">
+      <div class="row">
+        <div><label for="motor">Motor</label><input id="motor" list="motors" placeholder="e.g. M01" required><datalist id="motors"></datalist></div>
+        <div><label for="when">Date and time</label><input id="when" type="datetime-local" required></div>
+      </div>
+      <div class="row">
+        <div><label for="water">Water temp °C</label><input id="water" type="number" step="0.1" inputmode="decimal" required></div>
+        <div><label for="current">Current A</label><input id="current" type="number" step="0.01" inputmode="decimal"></div>
+      </div>
+      <div class="row">
+        <div><label for="sa">Stator temp A °C</label><input id="sa" type="number" step="0.1" inputmode="decimal" required></div>
+        <div><label for="sb">Stator temp B °C (optional)</label><input id="sb" type="number" step="0.1" inputmode="decimal"></div>
+      </div>
+      <label for="note">Note (optional)</label><input id="note" placeholder="e.g. tank refilled, odd noise">
+      <button class="primary" type="submit">Save reading</button>
+      <div id="msg"></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Motor <select id="view" style="width:auto;display:inline-block;padding:4px 8px"></select> <span id="pill"></span></h2>
+    <div class="stats" id="stats"></div>
+    <p class="soft" id="why" style="margin:8px 0 0"></p>
+  </div>
+  <div class="card"><h2>Temperatures</h2><svg id="c1" viewBox="0 0 640 230"></svg></div>
+  <div class="card"><h2>Rise over the water (K)</h2><svg id="c2" viewBox="0 0 640 190"></svg></div>
+
+  <div class="card">
+    <h2>Latest readings <span class="soft" style="font-weight:400">(15 shown, all are saved)</span></h2>
+    <div style="overflow-x:auto"><table id="tbl"></table></div>
+    <div class="tools">
+      <button class="small" id="exp">Export CSV</button>
+      <button class="small" id="imp">Import CSV</button><input type="file" id="file" accept=".csv" hidden>
+      <button class="small" id="demo">Load simulated demo</button>
+      <button class="small" id="clear">Delete all</button>
+    </div>
+  </div>
+
+  <details class="card"><summary>Settings and rules</summary>
+    <div class="row">
+      <div><label for="limit">Insulation class limit °C (Class F assumed 155)</label><input id="limit" type="number" step="1"></div>
+      <div><label for="rated">Rated current A</label><input id="rated" type="number" step="0.1"></div>
+    </div>
+    <p class="soft">Headroom = limit − hottest stator, averaged over the last 3 readings. Drift = rise over water vs. this motor's own baseline (median of its first 5 readings). Amber: headroom under 15 K or drift over 6 %. Red: headroom under 8 K or drift over 12 %. The baseline needs at least 5 readings; until then only headroom is judged. Check the real class and limits on the motor nameplate.</p>
+  </details>
+</div>
+
+<script>
+"use strict";
+const KEY="motorlog.v1", $=id=>document.getElementById(id), NS="http://www.w3.org/2000/svg";
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let S={limit:155,rated:10,rows:[]}; // rows: {motor,t(ms),water,sa,sb,cur,note}
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.rows))S=Object.assign(S,s);}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){$("msg").textContent="Could not save in this browser (private mode?). Use Export.";}};
+const median=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const pad=n=>String(n).padStart(2,"0");
+const localISO=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const fmt=(x,d=1)=>Number(x).toFixed(d);
+function el(n,a,p,t){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;p.appendChild(e);return e}
+
+function motorRows(id){
+  const rs=S.rows.filter(r=>r.motor===id).sort((a,b)=>a.t-b.t);
+  rs.forEach(r=>{r.hot=Math.max(r.sa,isNaN(r.sb)?-1e9:r.sb);r.rise=r.hot-r.water});
+  const base=rs.length>=5?median(rs.slice(0,5).map(r=>r.rise)):null;
+  rs.forEach((r,i)=>{const w=rs.slice(Math.max(0,i-2),i+1);r.head=S.limit-mean(w.map(x=>x.hot));r.drift=base?mean(w.map(x=>x.rise))/base-1:null});
+  rs.base=base;return rs;
+}
+function judge(r){
+  if(!r)return{cls:"grey",label:"No data",why:"Save a first reading."};
+  let cls="ok",label="OK",why=[];
+  if(r.head<8){cls="red";why.push("headroom under 8 K")}else if(r.head<15){cls="amber";why.push("headroom under 15 K")}
+  if(r.drift!==null){if(r.drift>.12){cls="red";why.push("rise drifted more than 12 % above its baseline")}else if(r.drift>.06&&cls!=="red"){cls="amber";why.push("rise drifted more than 6 % above its baseline")}}
+  if(cls==="ok")why.push(r.drift===null?"headroom fine; baseline still building (needs 5 readings)":"headroom and rise look normal");
+  return{cls,label:cls==="ok"?"OK":cls==="amber"?"Amber":"Red",why:why.join("; ")+"."};
+}
+
+function chart(svgId,W,H,series,hlines,lo,hi,t0,t1){
+  const svg=$(svgId);svg.innerHTML="";const m={l:58,r:14,t:10,b:36},x0=m.l,x1=W-m.r,y0=m.t,y1=H-m.b;
+  const xs=v=>t1>t0?x0+(v-t0)/(t1-t0)*(x1-x0):(x0+x1)/2, ys=v=>y1-(v-lo)/(hi-lo)*(y1-y0);
+  const step=[1,2,5,10,20,25,50].find(s=>(hi-lo)/s<=6)||50;
+  for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){el("line",{x1:x0,x2:x1,y1:ys(v),y2:ys(v),stroke:css("--line")},svg);el("text",{x:x0-5,y:ys(v)+4,"text-anchor":"end"},svg,v)}
+  const days=(t1-t0)/864e5;
+  [0,.5,1].forEach(f=>{const tt=t0+f*(t1-t0);el("text",{x:xs(tt),y:H-10,"text-anchor":f===0?"start":f===1?"end":"middle"},svg,"day "+fmt(f*days,1))});
+  hlines.forEach(h=>{if(h.v>=lo&&h.v<=hi)el("line",{x1:x0,x2:x1,y1:ys(h.v),y2:ys(h.v),stroke:h.c,"stroke-width":1.5,"stroke-dasharray":h.d||"6 4"},svg)});
+  series.forEach(s=>{
+    if(s.pts.length>1)el("polyline",{points:s.pts.map(p=>xs(p[0]).toFixed(1)+","+ys(p[1]).toFixed(1)).join(" "),fill:"none",stroke:s.c,"stroke-width":3},svg);
+    s.pts.forEach(p=>el("circle",{cx:xs(p[0]),cy:ys(p[1]),r:5,fill:s.c},svg));
+  });
+  if(!series[0].pts.length)el("text",{x:(x0+x1)/2,y:(y0+y1)/2,"text-anchor":"middle"},svg,"No readings yet");
+}
+
+function render(){
+  const ids=[...new Set(S.rows.map(r=>r.motor))].sort();
+  $("motors").innerHTML=ids.map(i=>`<option value="${i}">`).join("");
+  const cur=$("view").value;$("view").innerHTML=ids.map(i=>`<option>${i}</option>`).join("");
+  if(ids.includes(cur))$("view").value=cur;
+  const id=$("view").value, rs=id?motorRows(id):[], last=rs[rs.length-1], j=judge(last);
+  $("pill").innerHTML=`<span class="pill ${j.cls}">${j.label}</span>`;
+  $("why").textContent=j.why;
+  $("stats").innerHTML=last?`<div><b>${fmt(last.hot)} °C</b><span>hottest stator</span></div><div><b>${fmt(last.head)} K</b><span>headroom to ${S.limit}</span></div><div><b>${last.drift===null?"-":(last.drift>=0?"+":"")+fmt(last.drift*100)+" %"}</b><span>rise drift</span></div>`:"";
+  const t0=rs.length?rs[0].t:0,t1=rs.length?rs[rs.length-1].t:1;
+  if(rs.length){
+    const lo=Math.floor(Math.min(...rs.map(r=>r.water))/10)*10-10,hi=Math.max(S.limit+10,Math.ceil(Math.max(...rs.map(r=>r.hot))/10)*10+5);
+    chart("c1",640,230,[{pts:rs.map(r=>[r.t,r.hot]),c:css("--stator")},{pts:rs.map(r=>[r.t,r.water]),c:css("--water")}],[{v:S.limit,c:css("--limit")}],lo,hi,t0,t1);
+    const rv=rs.map(r=>r.rise),rlo=Math.floor(Math.min(...rv,rs.base??1e9)/5)*5-5,rhi=Math.ceil(Math.max(...rv,rs.base??-1e9)/5)*5+5;
+    chart("c2",640,190,[{pts:rs.map(r=>[r.t,r.rise]),c:css("--stator")}],rs.base?[{v:rs.base,c:css("--grey"),d:"2 4"}]:[],rlo,rhi,t0,t1);
+  }else{chart("c1",640,230,[{pts:[]}],[],0,10,0,1);chart("c2",640,190,[{pts:[]}],[],0,10,0,1)}
+  const all=[...S.rows].sort((a,b)=>b.t-a.t).slice(0,15);
+  $("tbl").innerHTML="<tr><th>Motor · time</th><th>Water</th><th>A</th><th>B</th><th>Amp</th><th></th></tr>"+all.map(r=>{const d=new Date(r.t);return `<tr><td>${r.motor} · ${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}</td><td>${fmt(r.water)}</td><td>${fmt(r.sa)}</td><td>${isNaN(r.sb)?"-":fmt(r.sb)}</td><td>${isNaN(r.cur)?"-":fmt(r.cur,2)}</td><td><button class="small" data-t="${r.t}" data-m="${r.motor}" aria-label="Delete reading">✕</button></td></tr>`}).join("");
+  $("limit").value=S.limit;$("rated").value=S.rated;
+}
+
+$("when").value=localISO(new Date());
+$("f").onsubmit=e=>{
+  e.preventDefault();
+  const num=v=>v===""?NaN:Number(v),motor=$("motor").value.trim().toUpperCase();
+  if(!motor)return;
+  S.rows.push({motor,t:new Date($("when").value).getTime(),water:num($("water").value),sa:num($("sa").value),sb:num($("sb").value),cur:num($("current").value),note:$("note").value.trim()});
+  save();$("view").value=motor;
+  ["water","sa","sb","current","note"].forEach(i=>$(i).value="");
+  $("when").value=localISO(new Date());
+  $("msg").textContent="Saved ✓";setTimeout(()=>$("msg").textContent="",2500);
+  render();$("view").value=motor;render();
+};
+$("view").onchange=render;
+$("tbl").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(!confirm("Delete this reading?"))return;
+  const i=S.rows.findIndex(r=>r.motor===b.dataset.m&&String(r.t)===b.dataset.t);if(i>=0)S.rows.splice(i,1);save();render();};
+$("limit").onchange=()=>{S.limit=Number($("limit").value)||155;save();render()};
+$("rated").onchange=()=>{S.rated=Number($("rated").value)||10;save();render()};
+$("exp").onclick=()=>{
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const csv="motor,datetime,water_c,stator_a_c,stator_b_c,current_a,note\n"+[...S.rows].sort((a,b)=>a.t-b.t).map(r=>[r.motor,localISO(new Date(r.t)),r.water,r.sa,isNaN(r.sb)?"":r.sb,isNaN(r.cur)?"":r.cur,q(r.note||"")].join(",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="motor_log.csv";a.click();
+};
+$("imp").onclick=()=>$("file").click();
+function parseLine(l){const o=[];let c="",q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'&&l[i+1]==='"'){c+='"';i++}else if(ch==='"')q=false;else c+=ch}else if(ch==='"')q=true;else if(ch===","){o.push(c);c=""}else c+=ch}o.push(c);return o}
+$("file").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;const lines=(await f.text()).trim().split(/\r?\n/).slice(1);let n=0;
+  for(const l of lines){const c=parseLine(l);if(c.length<4)continue;const t=new Date(c[1]).getTime();if(isNaN(t))continue;
+    S.rows.push({motor:c[0].toUpperCase(),t,water:Number(c[2]),sa:Number(c[3]),sb:c[4]===""?NaN:Number(c[4]),cur:c[5]===""?NaN:Number(c[5]),note:c[6]||""});n++}
+  save();render();$("msg").textContent=n+" readings imported";e.target.value="";
+};
+$("demo").onclick=async()=>{
+  try{
+    const txt=await fetch("data/motor_readings.csv").then(r=>r.text());
+    const lines=txt.trim().split(/\r?\n/).slice(1),start=Date.now()-4000*36e5;let n=0;
+    for(const l of lines){const c=l.split(",");if(c[1]!=="M10")continue;const h=Number(c[0]);if(h>2400||h%24!==0)continue;
+      S.rows.push({motor:"DEMO-M10",t:start+h*36e5,water:Number(c[3]),sa:Number(c[4]),sb:Number(c[5]),cur:Number(c[6]),note:"simulated"});n++}
+    save();render();$("view").value="DEMO-M10";render();$("msg").textContent=n+" simulated readings loaded (motor DEMO-M10)";
+  }catch(e){$("msg").textContent="Demo needs the data folder next to this page."}
+};
+$("clear").onclick=()=>{if(S.rows.length&&confirm("Delete ALL readings stored on this phone? Export first if you want a copy.")){S.rows=[];save();render()}};
+render();
+</script>
+</body>
+</html>

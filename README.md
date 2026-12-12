@@ -5,6 +5,8 @@ run motors hotter than normal so they fail sooner, then use a life model to esti
 
 **Live dashboard:** https://devtamara07-tk.github.io/motor-accelerated-life-testing/dashboard.html
 
+**Log your own readings:** https://devtamara07-tk.github.io/motor-accelerated-life-testing/log.html
+
 > **All data here is simulated and all parameters are assumptions.** This repo shows a *method*. It says nothing about the real life of any real motor.
 
 ## Why this exists
@@ -19,6 +21,7 @@ The question comes from real experience. In long tests of submersible motors, th
 |---|---|
 | `simulate_motors.py` | Simulates 18 motors in three tanks (35, 50 and 65 °C water) for 4,000 h. Writes `data/motor_readings.csv` (every 6 h: water temp, two stator sensors, current) and `data/motor_outcomes.csv` (who failed, when, and the hidden cause). |
 | `analyze_alt.py` | Fits a Weibull-Arrhenius life model by maximum likelihood, with censoring. Fits twice (counting every failure vs. treating seal failures as censored), predicts life at normal use, and tests the early-warning rules. Writes `data/alt_results.json`. |
+| `log.html` | Phone-friendly entry page (Stage 2). Type in readings (water, stator A/B, current) and the curves, headroom and warnings update immediately. Readings are stored only in the phone's browser; export and import as CSV. Has a button that loads a simulated demo motor. |
 | `dashboard.html` | Static dashboard. Time slider, per-motor curves, thermal headroom, drift warnings, fleet status table, and the ALT result. No libraries, no server code. |
 
 ## The ideas
@@ -47,8 +50,8 @@ python -m http.server        # then open http://localhost:8000/dashboard.html
 
 ## Roadmap
 
-1. **Simulator and dashboard** (this repo, now).
-2. A phone entry form for daily readings that updates the curves and warnings.
+1. **Simulator and dashboard** (done).
+2. **A phone entry form** for readings that updates the curves and warnings (first version: `log.html`, data stays on the device). Next: optional sync to a Google Sheet.
 3. A photo of a panel or display, read by a vision model.
 4. A camera or sensors for live data. A planted aquarium could be a first real test bench.
 

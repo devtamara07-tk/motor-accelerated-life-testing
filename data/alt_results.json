@@ -1,0 +1,144 @@
+{
+ "note": "Simulated data with assumed parameters. Shows the method, not real motor life.",
+ "test_hours": 4000,
+ "class_limit_c": 155.0,
+ "normal_use_winding_c": 110.0,
+ "true": {
+  "ea_ev": 1.0,
+  "beta": 3.0,
+  "life_at_normal_use_h": 17726.649325751143
+ },
+ "fit_naive": {
+  "ea_ev": 1.011154468346359,
+  "beta": 3.6880376837451534,
+  "eta_ref_h": 9586.105659867126,
+  "life_at_normal_use_h": 14222.557307908073
+ },
+ "fit_seal_censored": {
+  "ea_ev": 1.030207716420557,
+  "beta": 4.952787029121496,
+  "eta_ref_h": 10839.702424360545,
+  "life_at_normal_use_h": 16202.473736289843
+ },
+ "groups": [
+  {
+   "group": "A",
+   "water_c": 35.0,
+   "motors": 6,
+   "failed": 0,
+   "insulation": 0,
+   "seal": 0,
+   "mean_winding_c": 111.4
+  },
+  {
+   "group": "B",
+   "water_c": 50.0,
+   "motors": 6,
+   "failed": 6,
+   "insulation": 4,
+   "seal": 2,
+   "mean_winding_c": 135.3
+  },
+  {
+   "group": "C",
+   "water_c": 65.0,
+   "motors": 6,
+   "failed": 6,
+   "insulation": 5,
+   "seal": 1,
+   "mean_winding_c": 146.9
+  }
+ ],
+ "warning_lead_times": [
+  {
+   "motor_id": "M07",
+   "cause": "seal",
+   "failed_at_h": 947,
+   "first_amber_h": null,
+   "first_red_h": null
+  },
+  {
+   "motor_id": "M08",
+   "cause": "seal",
+   "failed_at_h": 1538,
+   "first_amber_h": 1218,
+   "first_red_h": null
+  },
+  {
+   "motor_id": "M09",
+   "cause": "insulation",
+   "failed_at_h": 2414,
+   "first_amber_h": 1554,
+   "first_red_h": 2058
+  },
+  {
+   "motor_id": "M10",
+   "cause": "insulation",
+   "failed_at_h": 2091,
+   "first_amber_h": 1386,
+   "first_red_h": 1872
+  },
+  {
+   "motor_id": "M11",
+   "cause": "insulation",
+   "failed_at_h": 1978,
+   "first_amber_h": 1380,
+   "first_red_h": 1722
+  },
+  {
+   "motor_id": "M12",
+   "cause": "insulation",
+   "failed_at_h": 2867,
+   "first_amber_h": 1740,
+   "first_red_h": 2394
+  },
+  {
+   "motor_id": "M13",
+   "cause": "insulation",
+   "failed_at_h": 650,
+   "first_amber_h": 396,
+   "first_red_h": 552
+  },
+  {
+   "motor_id": "M14",
+   "cause": "insulation",
+   "failed_at_h": 599,
+   "first_amber_h": 372,
+   "first_red_h": 528
+  },
+  {
+   "motor_id": "M15",
+   "cause": "seal",
+   "failed_at_h": 718,
+   "first_amber_h": 702,
+   "first_red_h": null
+  },
+  {
+   "motor_id": "M16",
+   "cause": "insulation",
+   "failed_at_h": 607,
+   "first_amber_h": 510,
+   "first_red_h": 534
+  },
+  {
+   "motor_id": "M17",
+   "cause": "insulation",
+   "failed_at_h": 806,
+   "first_amber_h": 546,
+   "first_red_h": 708
+  },
+  {
+   "motor_id": "M18",
+   "cause": "insulation",
+   "failed_at_h": 1514,
+   "first_amber_h": 882,
+   "first_red_h": 1356
+  }
+ ],
+ "rules": {
+  "headroom_amber_k": 15.0,
+  "headroom_red_k": 8.0,
+  "drift_amber": 0.06,
+  "drift_red": 0.12
+ }
+}

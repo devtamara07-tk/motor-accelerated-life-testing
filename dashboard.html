@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motor accelerated life test: simulated dashboard</title>
+<style>
+:root{
+  --bg:#f7f7f5; --card:#ffffff; --ink:#1f2328; --soft:#5c636b; --line:#e3e3df;
+  --water:#2a7fb8; --stator:#d1572b; --limit:#7a1f1f; --current:#5b6abf; --ok:#2e8b57; --amber:#c98a00; --red:#c0392b; --grey:#9aa0a6;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16181b; --card:#1f2226; --ink:#e8eaed; --soft:#9aa0a6; --line:#33373c;
+    --water:#5aaee6; --stator:#f0845a; --limit:#ff7b72; --current:#8f9cf0; --ok:#4cc38a; --amber:#e3b341; --red:#ff6b5e; --grey:#6e7681;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}
+h2{font-size:17px;margin:32px 0 6px}
+p{margin:6px 0}
+.soft{color:var(--soft)}
+.banner{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--amber);padding:10px 14px;border-radius:6px;margin:12px 0;font-size:14px}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:16px 0}
+select,button{font:inherit;padding:6px 10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px}
+button{cursor:pointer}
+input[type=range]{flex:1;min-width:200px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.card .k{font-size:12px;color:var(--soft);text-transform:uppercase;letter-spacing:.04em}
+.card .v{font-size:24px;font-weight:600}
+.card .s{font-size:12px;color:var(--soft)}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0}
+.chart h3{font-size:14px;margin:0 0 4px}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--soft);font-size:11px;font-family:inherit}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--soft);margin-top:2px}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+table{border-collapse:collapse;width:100%;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:8px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--soft);font-weight:500}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:1px 9px;border-radius:10px;font-size:12px;font-weight:600;color:#fff}
+.ok{background:var(--ok)}.amber{background:var(--amber)}.red{background:var(--red)}.failed{background:#444}.grey{background:var(--grey)}
+tr.sel{outline:2px solid var(--water);outline-offset:-2px}
+tbody tr{cursor:pointer}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+.tablewrap{overflow-x:auto}
+footer{margin-top:36px;font-size:12px;color:var(--soft)}
+code{background:var(--card);border:1px solid var(--line);padding:0 4px;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Motor accelerated life test <span class="soft">· simulated dashboard</span></h1>
+  <p class="soft">18 simulated submersible motors in three tanks (35, 50 and 65 °C water), 4,000 test hours. Drag the time slider and watch the curves and warnings update.</p>
+  <div class="banner"><b>Simulated data, assumed numbers.</b> Nothing here comes from real motors. The page shows a <em>method</em> (thermal headroom, drift warnings, Weibull-Arrhenius life fit), not the real life of any motor.</div>
+
+  <div class="controls">
+    <label>Motor <select id="motor"></select></label>
+    <button id="play">▶ Play</button>
+    <input type="range" id="time" min="0" max="4000" step="6" value="0" aria-label="Test time in hours">
+    <span id="tlabel" class="soft" style="min-width:90px;text-align:right">0 h</span>
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="chart"><h3>Temperatures</h3><svg id="c1" viewBox="0 0 960 250"></svg>
+    <div class="legend"><span><i style="background:var(--stator)"></i>hottest stator sensor</span><span><i style="background:var(--water)"></i>tank water</span><span><i style="background:var(--limit)"></i>Class F limit (155 °C, assumed)</span></div></div>
+  <div class="grid2">
+    <div class="chart"><h3>Temperature rise over the water (K)</h3><svg id="c2" viewBox="0 0 470 210"></svg>
+      <div class="legend"><span><i style="background:var(--stator)"></i>rise</span><span><i style="background:var(--grey)"></i>own baseline (first 7 days)</span></div></div>
+    <div class="chart"><h3>Current (A)</h3><svg id="c3" viewBox="0 0 470 210"></svg>
+      <div class="legend"><span><i style="background:var(--current)"></i>current</span><span><i style="background:var(--grey)"></i>rated 10 A</span></div></div>
+  </div>
+
+  <h2>Whole fleet at this moment</h2>
+  <p class="soft">Click a row to look at that motor. Status is computed only from what the sensors saw up to the selected hour.</p>
+  <div class="tablewrap"><table id="fleet"><thead><tr><th>Motor</th><th>Tank</th><th class="num">Water °C</th><th class="num">Hottest stator °C</th><th class="num">Headroom K</th><th class="num">Rise drift</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+  <p class="soft" style="font-size:13px">Rules (assumed): <b>amber</b> = headroom under <span id="r1"></span> K or rise drift over <span id="r2"></span>; <b>red</b> = headroom under <span id="r3"></span> K or drift over <span id="r4"></span>. Headroom = 155 °C − hottest stator, averaged over 24 h. Drift = rise over the water compared with the motor's own first 7 days.</p>
+
+  <h2>The accelerated life test result</h2>
+  <p class="soft">Hot tanks make the motors age faster, so we get failures in weeks instead of years. A Weibull-Arrhenius model then converts that back to life at normal temperature.</p>
+  <div class="chart"><h3>Who failed, and when</h3><svg id="c4" viewBox="0 0 960 330"></svg>
+    <div class="legend"><span>✕ failed</span><span>○ still running at 4,000 h (censored)</span><span style="color:var(--stator)">● teardown found the seal</span><span style="color:var(--water)">● teardown found insulation</span></div></div>
+  <div class="chart"><h3>Arrhenius view: hotter winding, shorter life</h3><svg id="c5" viewBox="0 0 960 300"></svg>
+    <div class="legend"><span><i style="background:var(--stator)"></i>fit that counts every failure as a motor failure</span><span><i style="background:var(--ok)"></i>fit with seal failures treated as censored</span><span><i style="background:var(--grey)"></i>truth used by the simulator</span></div></div>
+  <div class="tablewrap"><table id="fit"></table></div>
+  <div class="banner" id="lesson"></div>
+
+  <footer>
+    Data: <code>data/motor_readings.csv</code>, <code>data/motor_outcomes.csv</code>, <code>data/alt_results.json</code>, produced by <code>simulate_motors.py</code> and <code>analyze_alt.py</code>. Class F figures are assumptions (IEC 60034-1 / NEMA MG 1 style limits); check the standard and the motor nameplate for real work.
+  </footer>
+</div>
+
+<script>
+"use strict";
+const LIMIT = 155;
+let R = null, readings = {}, outcomes = [], motors = [], sel = "M01", t = 0, timer = null;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+
+function parseCSV(txt){
+  const lines = txt.trim().split(/\r?\n/), head = lines[0].split(",");
+  return lines.slice(1).map(l => { const c = l.split(","), o = {}; head.forEach((h,i)=>{ const n = Number(c[i]); o[h] = (c[i] !== "" && !isNaN(n)) ? n : c[i]; }); return o; });
+}
+async function load(){
+  const [a,b,c] = await Promise.all(["data/motor_readings.csv","data/motor_outcomes.csv","data/alt_results.json"].map(u => fetch(u).then(r => { if(!r.ok) throw new Error(u+" "+r.status); return r; })));
+  const rows = parseCSV(await a.text()); outcomes = parseCSV(await b.text()); R = await c.json();
+  for (const r of rows) { (readings[r.motor_id] = readings[r.motor_id] || []).push(r); }
+  for (const id in readings) {
+    const rs = readings[id];
+    for (const r of rs) { r.hot = Math.max(r.stator_temp_a_c, r.stator_temp_b_c); r.rise = r.hot - r.water_temp_c; }
+    const base = median(rs.slice(0,28).map(r => r.rise));
+    rs.base = base;
+    rs.forEach((r,i) => { const w = rs.slice(Math.max(0,i-3), i+1); r.drift = mean(w.map(x=>x.rise))/base - 1; r.head = LIMIT - mean(w.map(x=>x.hot)); });
+  }
+  motors = outcomes.map(o => o.motor_id);
+}
+const mean = a => a.reduce((s,x)=>s+x,0)/a.length;
+const median = a => { const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
+function el(name, attrs, parent, text){ const e = document.createElementNS(NS,name); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text!==undefined) e.textContent = text; parent.appendChild(e); return e; }
+const fmt = (x,d=0) => x.toFixed(d);
+const rules = () => R.rules;
+
+function status(id, tt){
+  const o = outcomes.find(o => o.motor_id === id);
+  if (o.failed && tt >= o.time_h) return {label:"Failed", cls:"failed", row:null};
+  const rs = readings[id]; let row = null;
+  for (let i = 0; i < rs.length && rs[i].time_h <= tt; i++) row = rs[i];
+  if (!row) return {label:"-", cls:"grey", row:null};
+  const k = rules(); let cls = "ok", label = "OK";
+  if (row.head < k.headroom_red_k || row.drift > k.drift_red) { cls = "red"; label = "Red"; }
+  else if (row.head < k.headroom_amber_k || row.drift > k.drift_amber) { cls = "amber"; label = "Amber"; }
+  return {label, cls, row};
+}
+
+function axis(svg, x0, x1, y0, y1, xs, ys, xt, yt, xlab){
+  const L = css("--line");
+  yt.forEach(v => { el("line",{x1:x0,x2:x1,y1:ys(v),y2:ys(v),stroke:L},svg); el("text",{x:x0-6,y:ys(v)+4,"text-anchor":"end"},svg,v); });
+  xt.forEach(v => { el("text",{x:xs(v),y:y1+16,"text-anchor":"middle"},svg,v); });
+  if (xlab) el("text",{x:(x0+x1)/2,y:y1+32,"text-anchor":"middle"},svg,xlab);
+}
+function ticks(lo,hi,n){ const step = Math.pow(10, Math.floor(Math.log10((hi-lo)/n))); let s = step; for (const m of [1,2,5,10]) { if ((hi-lo)/(m*step) <= n) { s = m*step; break; } } const out=[]; for (let v=Math.ceil(lo/s)*s; v<=hi+1e-9; v+=s) out.push(Math.round(v*100)/100); return out; }
+
+function lineChart(svgId, W, H, series, opts){
+  const svg = $(svgId); svg.innerHTML = "";
+  const m = {l:44,r:22,t:10,b:36}, x0=m.l, x1=W-m.r, y0=m.t, y1=H-m.b;
+  const xs = v => x0 + v/4000*(x1-x0), ys = v => y1 - (v-opts.lo)/(opts.hi-opts.lo)*(y1-y0);
+  axis(svg,x0,x1,y0,y1,xs,ys,[0,1000,2000,3000,4000],ticks(opts.lo,opts.hi,5),"test hours");
+  (opts.hlines||[]).forEach(h => { el("line",{x1:x0,x2:x1,y1:ys(h.v),y2:ys(h.v),stroke:h.color,"stroke-width":1.5,"stroke-dasharray":h.dash||"6 4"},svg); });
+  series.forEach(s => {
+    const past = s.pts.filter(p => p[0] <= t), fut = s.pts.filter(p => p[0] > t);
+    if (fut.length) el("polyline",{points:[...past.slice(-1),...fut].map(p=>xs(p[0]).toFixed(1)+","+ys(p[1]).toFixed(1)).join(" "),fill:"none",stroke:s.color,"stroke-width":1,opacity:.18},svg);
+    if (past.length) el("polyline",{points:past.map(p=>xs(p[0]).toFixed(1)+","+ys(p[1]).toFixed(1)).join(" "),fill:"none",stroke:s.color,"stroke-width":s.w||1.6,"stroke-linejoin":"round"},svg);
+  });
+  if (opts.failAt != null) { el("line",{x1:xs(opts.failAt),x2:xs(opts.failAt),y1:y0,y2:y1,stroke:css("--red"),"stroke-width":2},svg); el("text",{x:xs(opts.failAt)-4,y:y0+12,"text-anchor":"end",style:"fill:"+css("--red")},svg,"failed"); }
+  el("line",{x1:xs(t),x2:xs(t),y1:y0,y2:y1,stroke:css("--ink"),"stroke-width":1,opacity:.55},svg);
+}
+
+function draw(){
+  const o = outcomes.find(o => o.motor_id === sel), rs = readings[sel], st = status(sel, t);
+  $("tlabel").textContent = fmt(t) + " h  (" + fmt(t/24) + " d)";
+  const row = st.row || (rs.filter(r => r.time_h <= t).slice(-1)[0]) || rs[0];
+  const failedNow = o.failed && t >= o.time_h;
+  $("cards").innerHTML = [
+    ["Status", `<span class="pill ${st.cls}">${st.label}</span>`, failedNow ? "failed at " + o.time_h + " h" : "tank " + o.group + " · " + o.water_setpoint_c + " °C water"],
+    ["Hottest stator", fmt(row.hot,1) + " °C", "water " + fmt(row.water_temp_c,1) + " °C"],
+    ["Headroom to 155 °C", fmt(row.head,1) + " K", "24 h average"],
+    ["Rise over water", fmt(row.rise,1) + " K", "baseline " + fmt(rs.base,1) + " K"],
+    ["Rise drift", (row.drift>=0?"+":"") + fmt(row.drift*100,1) + " %", "vs own baseline"],
+    ["Current", fmt(row.current_a,2) + " A", "rated 10 A"],
+  ].map(c => `<div class="card"><div class="k">${c[0]}</div><div class="v">${c[1]}</div><div class="s">${c[2]}</div></div>`).join("");
+
+  const failAt = o.failed ? (t >= o.time_h ? o.time_h : null) : null;
+  lineChart("c1",960,250,[
+    {pts:rs.map(r=>[r.time_h,r.water_temp_c]),color:css("--water")},
+    {pts:rs.map(r=>[r.time_h,r.hot]),color:css("--stator")}],
+    {lo:20,hi:170,hlines:[{v:LIMIT,color:css("--limit")}],failAt});
+  lineChart("c2",470,210,[{pts:rs.map(r=>[r.time_h,r.rise]),color:css("--stator")}],
+    {lo:Math.floor(Math.min(...rs.map(r=>r.rise))/5)*5-5,hi:Math.ceil(Math.max(...rs.map(r=>r.rise))/5)*5+5,hlines:[{v:rs.base,color:css("--grey"),dash:"2 4"}],failAt});
+  lineChart("c3",470,210,[{pts:rs.map(r=>[r.time_h,r.current_a]),color:css("--current")}],
+    {lo:8,hi:14,hlines:[{v:10,color:css("--grey"),dash:"2 4"}],failAt});
+
+  const tb = document.querySelector("#fleet tbody"); tb.innerHTML = "";
+  for (const id of motors) {
+    const oo = outcomes.find(x => x.motor_id === id), s = status(id, t), r = s.row || readings[id][0];
+    const tr = document.createElement("tr"); if (id === sel) tr.className = "sel";
+    tr.innerHTML = `<td>${id}</td><td>${oo.group} · ${oo.water_setpoint_c} °C</td><td class="num">${fmt(r.water_temp_c,1)}</td><td class="num">${fmt(r.hot,1)}</td><td class="num">${fmt(r.head,1)}</td><td class="num">${(r.drift>=0?"+":"")+fmt(r.drift*100,1)} %</td><td><span class="pill ${s.cls}">${s.label}</span></td>`;
+    tr.onclick = () => { sel = id; $("motor").value = id; draw(); };
+    tb.appendChild(tr);
+  }
+}
+
+function drawStrip(){
+  const svg = $("c4"); svg.innerHTML = "";
+  const m = {l:70,r:20,t:10,b:36}, x0=m.l, x1=960-m.r, y0=m.t, y1=330-m.b, n = outcomes.length;
+  const xs = v => x0 + v/4000*(x1-x0), ys = i => y0 + (i+.5)*(y1-y0)/n;
+  [0,1000,2000,3000,4000].forEach(v => { el("line",{x1:xs(v),x2:xs(v),y1:y0,y2:y1,stroke:css("--line")},svg); el("text",{x:xs(v),y:y1+16,"text-anchor":"middle"},svg,v); });
+  el("text",{x:(x0+x1)/2,y:y1+32,"text-anchor":"middle"},svg,"test hours");
+  outcomes.forEach((o,i) => {
+    const y = ys(i);
+    el("text",{x:x0-8,y:y+4,"text-anchor":"end"},svg,o.motor_id + " · " + o.group);
+    el("line",{x1:xs(0),x2:xs(o.time_h),y1:y,y2:y,stroke:css("--grey"),"stroke-width":2},svg);
+    if (o.failed) {
+      const c = o.cause_hidden === "seal" ? css("--stator") : css("--water"), x = xs(o.time_h);
+      el("line",{x1:x-5,x2:x+5,y1:y-5,y2:y+5,stroke:c,"stroke-width":2.5},svg); el("line",{x1:x-5,x2:x+5,y1:y+5,y2:y-5,stroke:c,"stroke-width":2.5},svg);
+      el("circle",{cx:x+14,cy:y,r:4,fill:c},svg);
+    } else el("circle",{cx:xs(o.time_h),cy:y,r:5,fill:"none",stroke:css("--ink"),"stroke-width":2},svg);
+  });
+}
+
+function drawArrhenius(){
+  const svg = $("c5"); svg.innerHTML = "";
+  const m = {l:56,r:20,t:10,b:40}, x0=m.l, x1=960-m.r, y0=m.t, y1=300-m.b;
+  const T = [100,160], L = [Math.log10(100), Math.log10(60000)];
+  const xs = v => x0 + (v-T[0])/(T[1]-T[0])*(x1-x0), ys = v => y1 - (Math.log10(v)-L[0])/(L[1]-L[0])*(y1-y0);
+  [100,1000,10000].forEach(v => { el("line",{x1:x0,x2:x1,y1:ys(v),y2:ys(v),stroke:css("--line")},svg); el("text",{x:x0-6,y:ys(v)+4,"text-anchor":"end"},svg,v.toLocaleString()); });
+  [100,110,120,130,140,150,160].forEach(v => el("text",{x:xs(v),y:y1+16,"text-anchor":"middle"},svg,v));
+  el("text",{x:(x0+x1)/2,y:y1+34,"text-anchor":"middle"},svg,"mean winding temperature (°C)");
+  el("text",{x:14,y:(y0+y1)/2,"text-anchor":"middle",transform:`rotate(-90 14 ${(y0+y1)/2})`},svg,"hours (log scale)");
+  const K = 8.617e-5, life = (f,T) => f.eta_ref_h*Math.exp(f.ea_ev/K*(1/(T+273.15)-1/(115+273.15)));
+  const tru = {eta_ref_h:12000, ea_ev:R.true.ea_ev};
+  [[tru,css("--grey"),"2 5"],[R.fit_naive,css("--stator"),""],[R.fit_seal_censored,css("--ok"),""]].forEach(([f,c,d]) => {
+    const pts = []; for (let T0=T[0]; T0<=T[1]; T0+=2) pts.push(xs(T0).toFixed(1)+","+ys(life(f,T0)).toFixed(1));
+    el("polyline",{points:pts.join(" "),fill:"none",stroke:c,"stroke-width":2,"stroke-dasharray":d},svg);
+  });
+  const nx = xs(R.normal_use_winding_c); el("line",{x1:nx,x2:nx,y1:y0,y2:y1,stroke:css("--ink"),"stroke-dasharray":"3 4",opacity:.5},svg);
+  el("text",{x:nx+4,y:y0+12},svg,"normal use " + R.normal_use_winding_c + " °C");
+  outcomes.forEach(o => {
+    const x = xs(o.mean_winding_temp_c), y = ys(o.time_h);
+    if (o.failed) { const c = o.cause_hidden==="seal" ? css("--stator") : css("--water"); el("circle",{cx:x,cy:y,r:5,fill:c,opacity:.9},svg); }
+    else el("circle",{cx:x,cy:y,r:5,fill:"none",stroke:css("--ink"),"stroke-width":2},svg);
+  });
+}
+
+function drawFit(){
+  const f = (x,d) => x.toFixed(d), T = R.true, n = R.fit_naive, p = R.fit_seal_censored;
+  const err = v => ((v/T.life_at_normal_use_h-1)*100).toFixed(0) + " %";
+  $("fit").innerHTML = `<thead><tr><th></th><th class="num">Activation energy Ea (eV)</th><th class="num">Shape β</th><th class="num">Life at ${R.normal_use_winding_c} °C (h)</th><th class="num">Error</th></tr></thead><tbody>
+  <tr><td>Truth in the simulator</td><td class="num">${f(T.ea_ev,2)}</td><td class="num">${f(T.beta,1)}</td><td class="num">${Math.round(T.life_at_normal_use_h).toLocaleString()}</td><td class="num">-</td></tr>
+  <tr><td>Fit, every failure counted</td><td class="num">${f(n.ea_ev,2)}</td><td class="num">${f(n.beta,2)}</td><td class="num">${Math.round(n.life_at_normal_use_h).toLocaleString()}</td><td class="num">${err(n.life_at_normal_use_h)}</td></tr>
+  <tr><td>Fit, seal failures censored</td><td class="num">${f(p.ea_ev,2)}</td><td class="num">${f(p.beta,2)}</td><td class="num">${Math.round(p.life_at_normal_use_h).toLocaleString()}</td><td class="num">${err(p.life_at_normal_use_h)}</td></tr></tbody>`;
+  const seals = outcomes.filter(o => o.failed && o.cause_hidden === "seal");
+  const sealTxt = seals.map(o => o.motor_id + " (" + o.time_h + " h)").join(", ");
+  const lead = R.warning_lead_times.filter(l => l.cause === "insulation" && l.first_red_h != null).map(l => l.failed_at_h - l.first_red_h);
+  const sealRed = R.warning_lead_times.filter(l => l.cause === "seal" && l.first_red_h != null).length;
+  $("lesson").innerHTML = `<b>What this teaches.</b> ${seals.length} of ${outcomes.filter(o=>o.failed).length} failures were water getting past the shaft seal: ${sealTxt}. No temperature or current sensor can see that, so those motors gave no red warning (${sealRed} of ${seals.length} turned red). The motor insulation did show a warning: on average the first red came ${lead.length ? Math.round(mean(lead)) : "-"} h before failure. Counting seal failures as "motor wore out" biases the life estimate (see the table). A seal is a separate failure mode that needs its own test.`;
+}
+
+function setRules(){ const k = rules(); $("r1").textContent = k.headroom_amber_k; $("r3").textContent = k.headroom_red_k; $("r2").textContent = (k.drift_amber*100) + " %"; $("r4").textContent = (k.drift_red*100) + " %"; }
+
+function fullDraw(){ draw(); drawStrip(); drawArrhenius(); }
+
+load().then(() => {
+  const s = $("motor"); motors.forEach(id => { const o = document.createElement("option"); o.value = id; o.textContent = id + " (tank " + outcomes.find(x=>x.motor_id===id).group + ")"; s.appendChild(o); });
+  s.onchange = () => { sel = s.value; draw(); };
+  $("time").oninput = e => { t = Number(e.target.value); draw(); };
+  $("play").onclick = () => {
+    if (timer) { clearInterval(timer); timer = null; $("play").textContent = "▶ Play"; return; }
+    if (t >= 4000) t = 0;
+    $("play").textContent = "❚❚ Pause";
+    timer = setInterval(() => { t = Math.min(4000, t + 24); $("time").value = t; draw(); if (t >= 4000) { clearInterval(timer); timer = null; $("play").textContent = "▶ Play"; } }, 60);
+  };
+  setRules(); drawFit(); fullDraw();
+  const q = new URLSearchParams(location.search);
+  if (q.get("t")) { t = Number(q.get("t")); $("time").value = t; }
+  if (q.get("m")) { sel = q.get("m"); s.value = sel; }
+  draw();
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", fullDraw);
+}).catch(e => {
+  document.querySelector(".wrap").insertAdjacentHTML("afterbegin", `<div class="banner"><b>Could not load the data files.</b> (${e.message}) Opening the file by double-click blocks loading. Run <code>python -m http.server</code> in this folder and open <code>http://localhost:8000/dashboard.html</code>, or use the GitHub Pages link.</div>`);
+});
+</script>
+</body>
+</html>
